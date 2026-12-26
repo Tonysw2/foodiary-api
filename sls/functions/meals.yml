@@ -46,3 +46,4 @@ processMeal:
     - sqs:
         arn: !GetAtt MealsQueue.Arn
         batchSize: 2
+        functionResponseType: ReportBatchItemFailures
