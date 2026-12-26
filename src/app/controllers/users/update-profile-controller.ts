@@ -23,7 +23,7 @@ export class UpdateProfileController extends Controller<'private', void> {
     await this.updateProfileUseCase.execute({
       accountId: request.accountId,
       name,
-      birthDate,
+      birthDate: new Date(birthDate),
       gender,
       height,
       weight,
