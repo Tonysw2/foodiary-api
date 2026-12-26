@@ -1,69 +1,86 @@
-<!--
-title: 'AWS Simple HTTP Endpoint example in NodeJS'
-description: 'This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.'
-layout: Doc
-framework: v4
-platform: AWS
-language: nodeJS
-authorLink: 'https://github.com/serverless'
-authorName: 'Serverless, Inc.'
-authorAvatar: 'https://avatars1.githubusercontent.com/u/13742415?s=200&v=4'
--->
+# Foodiary API
 
-# Serverless Framework Node HTTP API on AWS
+Foodiary is a serverless API for tracking meals. The user sends a photo or an audio recording of a meal, and the API uses OpenAI to identify the foods and estimate calories, proteins, carbohydrates and fats.
 
-This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.
+This is a course project (JStack). The mobile app is in [foodiary-app](https://github.com/Tonysw2/foodiary-app).
 
-This template does not include any kind of persistence (database). For more advanced examples, check out the [serverless/examples repository](https://github.com/serverless/examples/) which includes Typescript, Mongo, DynamoDB and other examples.
+## Table of Contents
 
-## Usage
+- [Features](#features)
+- [How It Works](#how-it-works)
+- [Technologies](#technologies)
+- [Installation and Setup](#installation-and-setup)
+- [Environment Variables](#environment-variables)
 
-### Deployment
+## Features
 
-In order to deploy the example, you need to run the following command:
+- **Meal Logging:** Send a JPEG photo or an M4A audio file of up to 10 MB and get the list of foods with their nutritional values.
+- **Daily History:** List the meals of a specific day.
+- **Nutrition Goals:** Daily calories and macros are calculated at sign-up from the user's profile, activity level and goal, and can be changed later.
+- **Authentication:** Sign up, sign in, refresh token and password recovery with AWS Cognito.
 
-```
-serverless deploy
-```
+## How It Works
 
-After running deploy, you should see output similar to:
+1. The client creates a meal and receives a presigned URL.
+2. The client uploads the file straight to S3, without passing through the API.
+3. The upload triggers a Lambda function that sends the meal to an SQS queue.
+4. Another Lambda function reads the queue and calls OpenAI. Audio files are transcribed first.
+5. The result is validated with Zod and saved in DynamoDB.
 
-```
-Deploying "serverless-http-api" to stage "dev" (us-east-1)
+If processing fails, the message returns to the queue for a second attempt. If it fails again, it goes to a dead-letter queue, and a CloudWatch alarm sends an email. Sign-up uses a saga: if saving the account in DynamoDB fails, the Cognito user is removed.
 
-✔ Service deployed to stack serverless-http-api-dev (91s)
+## Technologies
 
-endpoint: GET - https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/
-functions:
-  hello: serverless-http-api-dev-hello (1.6 kB)
-```
+- **Language:** TypeScript
+- **Runtime:** Node.js on AWS Lambda
+- **Infrastructure:** Serverless Framework v4
+- **Database:** DynamoDB (single-table design)
+- **AWS Services:**
+  - API Gateway
+  - Cognito
+  - S3 and CloudFront
+  - SQS
+  - SNS and CloudWatch
+- **Tools and Libraries:**
+  - OpenAI SDK
+  - Zod
+  - React Email
+  - Biome
 
-_Note_: In current form, after deployment, your API is public and can be invoked by anyone. For production deployments, you might want to configure an authorizer. For details on how to do that, refer to [HTTP API (API Gateway V2) event docs](https://www.serverless.com/framework/docs/providers/aws/events/http-api).
+## Installation and Setup
 
-### Invocation
+### Prerequisites
 
-After successful deployment, you can call the created application via HTTP:
+- Node.js
+- pnpm 10
+- An AWS account with credentials configured
+- Serverless Framework v4
+- An OpenAI API key
 
-```
-curl https://xxxxxxx.execute-api.us-east-1.amazonaws.com/
-```
+### Deploy
 
-Which should result in response similar to:
+1. Install dependencies:
+   ```bash
+   pnpm install
+   ```
+2. Create the environment file and fill it in:
+   ```bash
+   cp .env.example .env
+   ```
+3. Change `org` in `serverless.yml` to your own Serverless Framework organization.
+4. Deploy to AWS:
+   ```bash
+   serverless deploy
+   ```
 
-```json
-{ "message": "Go Serverless v4! Your function executed successfully!" }
-```
+This creates real resources in your AWS account, which may generate costs.
 
-### Local development
+## Environment Variables
 
-The easiest way to develop and test your function is to use the `dev` command:
-
-```
-serverless dev
-```
-
-This will start a local emulator of AWS Lambda and tunnel your requests to and from AWS Lambda, allowing you to interact with your function as if it were running in the cloud.
-
-Now you can invoke the function as before, but this time the function will be executed locally. Now you can develop your function locally, invoke it, and see the results immediately without having to re-deploy.
-
-When you are done developing, don't forget to run `serverless deploy` to deploy the function to the cloud.
+| Variable | Description |
+| --- | --- |
+| `OPENAI_API_KEY` | OpenAI key used to process the meals |
+| `DLQ_ALARM_EMAIL` | Email that receives the dead-letter queue alarm |
+| `MEALS_CDN_DOMAIN_NAME` | Custom domain for the CDN (optional) |
+| `MEALS_CDN_CERTIFICATE_ARN` | Certificate for the custom domain (optional) |
+| `ROUTE53_HOSTED_ZONE_ID` | Hosted zone for the custom domain (optional) |
