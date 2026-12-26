@@ -63,7 +63,7 @@ export class ProfileRepository {
       ExpressionAttributeNames: { '#name': 'name' },
       ExpressionAttributeValues: {
         ':name': name,
-        ':birthDate': birthDate,
+        ':birthDate': birthDate.toISOString(),
         ':gender': gender,
         ':height': height,
         ':weight': weight,
